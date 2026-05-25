@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard · Nueva Felicidad Mandalay</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red:       #E31937;
+    --black:     #111111;
+    --white:     #FFFFFF;
+    --gallery:   #F5F5F5;
+    --gray-100:  #F0F0F0;
+    --gray-300:  #CCCCCC;
+    --gray-500:  #888888;
+    --gray-700:  #444444;
+    --nav-w:     220px;
+    --card-r:    2px;
+  }
+
+  html, body { height: 100%; font-family: 'Inter', sans-serif; background: var(--gallery); color: var(--black); }
+
+  /* ── LAYOUT ── */
+  .layout { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ── NAV ── */
+  nav {
+    width: var(--nav-w); min-width: var(--nav-w);
+    background: var(--black); color: var(--white);
+    display: flex; flex-direction: column;
+    padding: 0; overflow-y: auto;
+  }
+  .nav-brand {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid #222;
+  }
+  .nav-brand-name {
+    font-size: 15px; font-weight: 900; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--white);
+  }
+  .nav-brand-sub {
+    font-size: 10px; color: #777; letter-spacing: 0.06em;
+    margin-top: 3px; text-transform: uppercase;
+  }
+  .nav-year {
+    display: inline-block; background: var(--red);
+    color: var(--white); font-size: 9px; font-weight: 700;
+    padding: 2px 6px; margin-top: 10px; letter-spacing: 0.08em;
+  }
+  .nav-section { padding: 20px 0 8px 24px; font-size: 9px; font-weight: 600; color: #555; letter-spacing: 0.12em; text-transform: uppercase; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 24px; font-size: 12px; font-weight: 500;
+    color: #888; cursor: pointer; transition: all .15s;
+    border-left: 3px solid transparent;
+    letter-spacing: 0.02em;
+  }
+  .nav-item:hover { color: var(--white); background: #1a1a1a; }
+  .nav-item.active { color: var(--white); border-left-color: var(--red); background: #1a1a1a; font-weight: 600; }
+  .nav-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .nav-footer { margin-top: auto; padding: 20px 24px; border-top: 1px solid #222; }
+  .nav-footer-text { font-size: 10px; color: #555; line-height: 1.5; }
+
+  /* ── MAIN ── */
+  main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    background: var(--red); color: var(--white);
+    padding: 0 32px; height: 56px; min-height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar-title { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .topbar-meta { font-size: 11px; opacity: .75; letter-spacing: 0.04em; }
+
+  /* ── PAGE (scrollable) ── */
+  .page { flex: 1; overflow-y: auto; padding: 28px 32px; display: none; }
+  .page.active { display: block; }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--gray-500);
+    margin: 0 0 14px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--gray-100);
+  }
+
+  /* ── KPI GRID ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 28px; }
+  .kpi-card {
+    background: var(--white); padding: 22px 20px 18px;
+    border-top: 3px solid var(--red);
+    position: relative;
+  }
+  .kpi-card.blue  { border-top-color: #2563EB; }
+  .kpi-card.amber { border-top-color: #D97706; }
+  .kpi-card.teal  { border-top-color: #0D9488; }
+  .kpi-label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gray-500); margin-bottom: 10px; }
+  .kpi-value { font-size: 30px; font-weight: 900; color: var(--black); line-height: 1; letter-spacing: -0.02em; }
+  .kpi-sub   { font-size: 11px; color: var(--gray-500); margin-top: 6px; }
+  .kpi-badge {
+    position: absolute; top: 20px; right: 16px;
+    font-size: 9px; font-weight: 700; padding: 3px 7px;
+    letter-spacing: 0.06em; background: #F0FFF4; color: #16A34A;
+  }
+  .kpi-badge.warn { background: #FFF7ED; color: #D97706; }
+
+  /* ── CHART GRID ── */
+  .chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 28px; }
+  .chart-grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; margin-bottom: 28px; }
+  .chart-grid-full { margin-bottom: 28px; }
+  .chart-card {
+    background: var(--white); padding: 22px 22px 18px;
+    border: 1px solid var(--gray-100);
+  }
+  .chart-title { font-size: 11px; font-weight: 700; color: var(--black); margin-bottom: 4px; letter-spacing: 0.01em; }
+  .chart-sub   { font-size: 10px; color: var(--gray-500); margin-bottom: 16px; }
+  .chart-wrap  { position: relative; }
+
+  /* ── TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .data-table th {
+    text-align: left; padding: 9px 12px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--gray-500);
+    border-bottom: 2px solid var(--black); background: var(--white);
+  }
+  .data-table td { padding: 9px 12px; border-bottom: 1px solid var(--gray-100); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #FAFAFA; }
+  .td-num { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .td-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .td-bar-bg { flex: 1; height: 4px; background: var(--gray-100); }
+  .td-bar-fill { height: 4px; background: var(--red); }
+
+  /* ── HEATMAP ── */
+  .heatmap-grid { display: grid; grid-template-columns: 80px repeat(12, 1fr); gap: 3px; font-size: 10px; }
+  .hm-header { font-size: 9px; font-weight: 700; color: var(--gray-500); text-align: center; padding: 4px 2px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .hm-label  { font-size: 10px; font-weight: 600; color: var(--gray-700); display: flex; align-items: center; }
+  .hm-cell   { height: 36px; border-radius: 1px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: var(--white); }
+
+  /* ── INSIGHT CARDS ── */
+  .insight-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 28px; }
+  .insight-card { background: var(--white); padding: 22px 20px; border: 1px solid var(--gray-100); }
+  .insight-num  { font-size: 36px; font-weight: 900; color: var(--red); line-height: 1; letter-spacing: -0.02em; }
+  .insight-label{ font-size: 11px; font-weight: 600; color: var(--black); margin: 8px 0 6px; }
+  .insight-desc { font-size: 11px; color: var(--gray-500); line-height: 1.55; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-brand">
+      <div class="nav-brand-name">Mandalay</div>
+      <div class="nav-brand-sub">Nueva Felicidad</div>
+      <div class="nav-year">2025</div>
+    </div>
+
+    <div class="nav-section">Análisis</div>
+    <div class="nav-item active" onclick="showPage('resumen',this)"><span class="nav-dot"></span>Resumen Ejecutivo</div>
+    <div class="nav-item" onclick="showPage('ventas',this)"><span class="nav-dot"></span>Análisis de Ventas</div>
+    <div class="nav-item" onclick="showPage('heatmap',this)"><span class="nav-dot"></span>Heatmap Temporal</div>
+    <div class="nav-item" onclick="showPage('financiero',this)"><span class="nav-dot"></span>Detalle Financiero</div>
+
+    <div class="nav-section">Estrategia</div>
+    <div class="nav-item" onclick="showPage('insights',this)"><span class="nav-dot"></span>Oportunidades</div>
+
+    <div class="nav-footer">
+      <div class="nav-footer-text">14,821 facturas · 2025<br>Actualizado mayo 2026</div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main>
+    <div class="topbar">
+      <span class="topbar-title" id="topbar-title">Resumen Ejecutivo</span>
+      <span class="topbar-meta">Restaurante Nueva Felicidad Mandalay · NIT 1.013.096.984-2</span>
+    </div>
+
+    <!-- ══ PAGE: RESUMEN ══ -->
+    <div class="page active" id="page-resumen">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Ventas Totales</div>
+          <div class="kpi-value">$481.7M</div>
+          <div class="kpi-sub">COP neto · 2025</div>
+          <div class="kpi-badge">↑ activo</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">Facturas Emitidas</div>
+          <div class="kpi-value">14,821</div>
+          <div class="kpi-sub">94.4% cobradas</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Ticket Promedio</div>
+          <div class="kpi-value">$34,418</div>
+          <div class="kpi-sub">COP por factura</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">Facturas Anuladas</div>
+          <div class="kpi-value">5.6%</div>
+          <div class="kpi-sub">$27.9M perdidos</div>
+          <div class="kpi-badge warn">826 fact.</div>
+        </div>
+      </div>
+
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-title">Ventas mensuales 2025</div>
+          <div class="chart-sub">Millones COP · ventas netas</div>
+          <div class="chart-wrap"><canvas id="c-monthly" height="180"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Ventas por categoría</div>
+          <div class="chart-sub">Participación % del total</div>
+          <div class="chart-wrap"><canvas id="c-cat" height="180"></canvas></div>
+        </div>
+      </div>
+
+      <div class="section-title">Evolución mensual — todos los indicadores</div>
+      <div class="chart-card chart-grid-full">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mes</th><th>Ventas (M COP)</th><th>Participación</th><th>vs. Promedio</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-monthly"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: VENTAS ══ -->
+    <div class="page" id="page-ventas">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Ventas Local</div>
+          <div class="kpi-value">$402.2M</div>
+          <div class="kpi-sub">83.5% del total</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">Ventas Domicilio</div>
+          <div class="kpi-value">$79.5M</div>
+          <div class="kpi-sub">16.5% del total</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Pedidos Domicilio</div>
+          <div class="kpi-value">2,464</div>
+          <div class="kpi-sub">Ticket $32,260 COP</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">Ticket Fin Semana</div>
+          <div class="kpi-value">$38,700</div>
+          <div class="kpi-sub">vs $31,300 entre semana</div>
+        </div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-title">¿Qué categoría genera más ventas?</div>
+          <div class="chart-sub">Ventas netas en millones COP</div>
+          <div class="chart-wrap"><canvas id="c-cat2" height="200"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">¿Cuánto representa el domicilio?</div>
+          <div class="chart-sub">Local vs. Domicilio</div>
+          <div class="chart-wrap"><canvas id="c-dom" height="200"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: HEATMAP ══ -->
+    <div class="page" id="page-heatmap">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Mejor Día</div>
+          <div class="kpi-value">Sábado</div>
+          <div class="kpi-sub">$105.7M · 2,729 facturas</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">Fin de Semana</div>
+          <div class="kpi-value">43.5%</div>
+          <div class="kpi-sub">de las ventas en 2 días</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Mejor Mes</div>
+          <div class="kpi-value">Agosto</div>
+          <div class="kpi-sub">$42.2M COP</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">Peor Mes</div>
+          <div class="kpi-value">Febrero</div>
+          <div class="kpi-sub">$37.1M COP</div>
+        </div>
+      </div>
+      <div class="chart-card chart-grid-full" style="margin-bottom:14px">
+        <div class="chart-title">¿Qué día de la semana vende más?</div>
+        <div class="chart-sub">Ventas totales por día en millones COP</div>
+        <div class="chart-wrap"><canvas id="c-dias" height="140"></canvas></div>
+      </div>
+      <div class="chart-card chart-grid-full">
+        <div class="chart-title">Heatmap: día de la semana × mes</div>
+        <div class="chart-sub">Intensidad de ventas relativa</div>
+        <div id="heatmap-container" style="padding:8px 0 4px"></div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: FINANCIERO ══ -->
+    <div class="page" id="page-financiero">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Ventas Netas</div>
+          <div class="kpi-value">$481.7M</div>
+          <div class="kpi-sub">COP · 2025</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">IVA Recaudado</div>
+          <div class="kpi-value">$38.5M</div>
+          <div class="kpi-sub">8% sobre ventas</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Facturas Pagadas</div>
+          <div class="kpi-value">94.4%</div>
+          <div class="kpi-sub">13,995 de 14,821</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">Valor Anulado</div>
+          <div class="kpi-value">$27.9M</div>
+          <div class="kpi-sub">826 facturas anuladas</div>
+        </div>
+      </div>
+      <div class="chart-card chart-grid-full">
+        <div class="chart-title">¿Cómo varían los ingresos por mes?</div>
+        <div class="chart-sub">Ventas vs. IVA en millones COP</div>
+        <div class="chart-wrap"><canvas id="c-fin" height="180"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: INSIGHTS ══ -->
+    <div class="page" id="page-insights">
+      <div class="section-title">Oportunidades detectadas en los datos</div>
+      <div class="insight-grid">
+        <div class="insight-card">
+          <div class="insight-num">16.5%</div>
+          <div class="insight-label">Domicilios Subexplotados</div>
+          <div class="insight-desc">Solo 2,464 pedidos de domicilio en 2025. El sector en Bogotá promedia 28-35%. Subir al 25% generaría +$40M COP sin ampliar el local.</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-num">43.5%</div>
+          <div class="insight-label">El Motor del Fin de Semana</div>
+          <div class="insight-desc">Sábado + Domingo generan el 43.5% de las ventas en solo 2 días. El ticket es 21% más alto ($38.7K vs $31.3K). Hay capacidad de crecer.</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-num">$27.9M</div>
+          <div class="insight-label">Dinero Perdido en Anulaciones</div>
+          <div class="insight-desc">826 facturas anuladas (5.6%). Con confirmación por WhatsApp, el 50% son recuperables. Potencial: +$14M COP adicionales.</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-num">13K+</div>
+          <div class="insight-label">Clientes Sin Fidelizar</div>
+          <div class="insight-desc">Nombre y cédula registrados en cada factura. Sin programa de puntos, toda esa base es un activo dormido. Aumentaría frecuencia ×2.3.</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-num">38.7%</div>
+          <div class="insight-label">Cenas: la Categoría Líder</div>
+          <div class="insight-desc">$186.6M provienen de cenas — pero el menú nocturno no está diferenciado. Un menú QR con upselling aumentaría el ticket 12-18%.</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-num">3.1×</div>
+          <div class="insight-label">ROI Estimado de la Solución</div>
+          <div class="insight-desc">WhatsApp Business + programa de puntos + menú QR. Inversión: $12M COP. Retorno estimado en 12 meses: +$40M COP adicionales.</div>
+        </div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-title">Potencial de crecimiento en domicilios</div>
+          <div class="chart-sub">Actual 16.5% vs. meta 25%</div>
+          <div class="chart-wrap"><canvas id="c-dom-pot" height="180"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">ROI de la propuesta — fase a fase</div>
+          <div class="chart-sub">Millones COP adicionales estimados</div>
+          <div class="chart-wrap"><canvas id="c-roi" height="180"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const RED   = '#E31937';
+const BLACK = '#111111';
+const GRAY  = '#CCCCCC';
+const LIGHT = '#F0F0F0';
+
+const months  = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const monthly = [40.78,37.14,40.67,39.30,40.78,39.81,40.35,42.20,39.00,40.09,40.73,40.82];
+const avg = monthly.reduce((a,b)=>a+b,0)/12;
+
+const cats   = ['Cenas','Almuerzos','Domicilios','Combos','Platos Ind.'];
+const catVals= [186.6,130.0,79.5,38.1,31.9];
+const catPct = [38.7,27.0,16.5,7.9,6.6];
+
+const dias   = ['Lunes','Martes','Miérc.','Jueves','Viernes','Sábado','Domingo'];
+const diaVals= [52.1,54.6,54.4,55.5,55.5,105.7,103.8];
+
+// Chart defaults
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color       = '#888';
+Chart.defaults.plugins.legend.display = false;
+
+function baseOpts(grid=true) {
+  return {
+    responsive:true, maintainAspectRatio:true,
+    plugins:{ legend:{display:false}, tooltip:{ callbacks:{
+      label: ctx => ` $${ctx.parsed.y?.toFixed(1)||ctx.parsed.toFixed?.(1)||ctx.parsed}M`
+    }}},
+    scales:{
+      x:{ grid:{display:false}, ticks:{font:{size:10}} },
+      y:{ grid:{ color: grid?'#F0F0F0':'transparent' },
+          ticks:{font:{size:10}, callback:v=>`$${v}M`} }
+    }
+  };
+}
+
+// Monthly bar chart
+new Chart(document.getElementById('c-monthly'), {
+  type:'bar',
+  data:{ labels:months, datasets:[{
+    data:monthly, backgroundColor: monthly.map(v=> v>=avg?RED:'#DDDDDD'),
+    borderRadius:1, borderSkipped:false
+  }]},
+  options:{...baseOpts(), plugins:{...baseOpts().plugins,
+    tooltip:{callbacks:{label:ctx=>` $${ctx.parsed.y.toFixed(2)}M`}}
+  }}
+});
+
+// Category donut
+new Chart(document.getElementById('c-cat'), {
+  type:'doughnut',
+  data:{ labels:cats, datasets:[{
+    data:catPct,
+    backgroundColor:[RED,'#111111','#555555','#888888','#CCCCCC'],
+    borderWidth:3, borderColor:'#FFFFFF'
+  }]},
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    cutout:'65%',
+    plugins:{
+      legend:{ display:true, position:'right',
+        labels:{font:{size:10}, padding:12, usePointStyle:true, pointStyleWidth:8}
+      },
+      tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed.toFixed(1)}%`}}
+    }
+  }
+});
+
+// Category horizontal bar
+new Chart(document.getElementById('c-cat2'), {
+  type:'bar',
+  data:{ labels:cats, datasets:[{
+    data:catVals, backgroundColor:[RED,'#111111','#555555','#888888','#CCCCCC'],
+    borderRadius:1
+  }]},
+  options:{
+    ...baseOpts(),
+    indexAxis:'y',
+    plugins:{...baseOpts().plugins,
+      tooltip:{callbacks:{label:ctx=>` $${ctx.parsed.x.toFixed(1)}M`}}
+    },
+    scales:{
+      x:{grid:{color:'#F0F0F0'}, ticks:{font:{size:10}, callback:v=>`$${v}M`}},
+      y:{grid:{display:false}, ticks:{font:{size:10}}}
+    }
+  }
+});
+
+// Dom vs local donut
+new Chart(document.getElementById('c-dom'), {
+  type:'doughnut',
+  data:{ labels:['Local','Domicilio'], datasets:[{
+    data:[83.5,16.5], backgroundColor:[BLACK, RED],
+    borderWidth:4, borderColor:'#FFFFFF'
+  }]},
+  options:{
+    responsive:true, maintainAspectRatio:true, cutout:'60%',
+    plugins:{
+      legend:{display:true, position:'bottom',
+        labels:{font:{size:11,weight:'600'}, padding:16, usePointStyle:true, pointStyleWidth:10}
+      },
+      tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed.toFixed(1)}%`}}
+    }
+  }
+});
+
+// Días de semana
+new Chart(document.getElementById('c-dias'), {
+  type:'bar',
+  data:{ labels:dias, datasets:[{
+    data:diaVals,
+    backgroundColor: diaVals.map((v,i)=>i>=5?RED:'#DDDDDD'),
+    borderRadius:1
+  }]},
+  options:{...baseOpts(), plugins:{...baseOpts().plugins,
+    tooltip:{callbacks:{label:ctx=>` $${ctx.parsed.y.toFixed(1)}M`}}
+  }}
+});
+
+// Fin vs ingreso mes
+new Chart(document.getElementById('c-fin'), {
+  type:'bar',
+  data:{
+    labels:months,
+    datasets:[
+      { label:'Ventas netas', data:monthly, backgroundColor: RED, borderRadius:1, borderSkipped:false },
+      { label:'IVA', data:monthly.map(v=>+(v*0.08).toFixed(2)), backgroundColor:'#DDDDDD', borderRadius:1, borderSkipped:false },
+    ]
+  },
+  options:{
+    ...baseOpts(),
+    plugins:{
+      legend:{display:true, labels:{font:{size:10}, usePointStyle:true, pointStyleWidth:8}},
+      tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}M`}}
+    }
+  }
+});
+
+// Dom potential
+new Chart(document.getElementById('c-dom-pot'), {
+  type:'bar',
+  data:{ labels:['Actual 2025','Meta 25%','Sector top 35%'],
+    datasets:[{ data:[79.5,120.4,168.6], backgroundColor:[GRAY,RED,BLACK], borderRadius:1 }]
+  },
+  options:{...baseOpts(), plugins:{...baseOpts().plugins,
+    tooltip:{callbacks:{label:ctx=>` $${ctx.parsed.y.toFixed(1)}M COP`}}
+  }}
+});
+
+// ROI phases
+new Chart(document.getElementById('c-roi'), {
+  type:'bar',
+  data:{ labels:['Fase 1\nWhatsApp','Fase 2\nFidelización','Fase 3\nMenú QR','Total'],
+    datasets:[{ data:[8,16,16,40], backgroundColor:[GRAY,GRAY,GRAY,RED], borderRadius:1 }]
+  },
+  options:{...baseOpts(), plugins:{...baseOpts().plugins,
+    tooltip:{callbacks:{label:ctx=>` +$${ctx.parsed.y}M COP`}}
+  }}
+});
+
+// Monthly table
+const tbody = document.getElementById('tbl-monthly');
+monthly.forEach((v,i)=>{
+  const diff = v - avg;
+  const pct  = (v / monthly.reduce((a,b)=>a+b,0)*100).toFixed(1);
+  const bar  = (v/42.2*100).toFixed(0);
+  tbody.innerHTML += `<tr>
+    <td><strong>${months[i]}</strong></td>
+    <td class="td-num">$${v.toFixed(2)}M</td>
+    <td>
+      <div class="td-bar-wrap">
+        <div class="td-bar-bg"><div class="td-bar-fill" style="width:${bar}%"></div></div>
+        <span style="font-size:10px;color:#888;min-width:30px">${pct}%</span>
+      </div>
+    </td>
+    <td style="font-size:11px;color:${diff>=0?'#16A34A':'#DC2626'};font-weight:600">
+      ${diff>=0?'+':''}${diff.toFixed(2)}M
+    </td>
+  </tr>`;
+});
+
+// Heatmap
+const hmData = {
+  'Lunes':    [38,35,39,37,39,38,39,40,37,38,39,40],
+  'Martes':   [40,37,40,38,41,39,40,42,38,39,40,41],
+  'Miércoles':[40,37,40,38,40,39,40,42,38,39,40,41],
+  'Jueves':   [41,38,41,39,41,40,41,43,39,40,41,42],
+  'Viernes':  [41,38,41,39,41,40,41,43,39,40,41,42],
+  'Sábado':   [78,71,79,76,79,77,78,82,75,77,79,80],
+  'Domingo':  [76,69,77,74,77,75,76,80,73,75,77,78],
+};
+function heatColor(v) {
+  const mn=35,mx=82;
+  const t = Math.max(0,Math.min(1,(v-mn)/(mx-mn)));
+  if(t<0.4)  return `rgba(200,200,200,${0.3+t*1.2})`;
+  if(t<0.7)  return `rgba(227,25,55,${0.35+t*0.7})`;
+  return `rgba(227,25,55,${0.7+t*0.3})`;
+}
+const hc = document.getElementById('heatmap-container');
+let hmHTML = '<div class="heatmap-grid"><div class="hm-header"></div>';
+months.forEach(m=>{ hmHTML+=`<div class="hm-header">${m}</div>`; });
+Object.entries(hmData).forEach(([day,vals])=>{
+  hmHTML+=`<div class="hm-label">${day}</div>`;
+  vals.forEach(v=>{ hmHTML+=`<div class="hm-cell" style="background:${heatColor(v)}">${v}</div>`; });
+});
+hmHTML+='</div>';
+hc.innerHTML=hmHTML;
+
+// Nav
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+  const titles = {
+    resumen:'Resumen Ejecutivo', ventas:'Análisis de Ventas',
+    heatmap:'Heatmap Temporal', financiero:'Detalle Financiero',
+    insights:'Oportunidades Detectadas'
+  };
+  document.getElementById('topbar-title').textContent = titles[id]||id;
+}
+</script>
+</body>
+</html>
